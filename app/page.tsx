@@ -13,6 +13,15 @@ interface FlashcardItem {
   level: string;
 }
 
+function shuffleArray<T>(array: T[]) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export default function Home() {
   const searchParams = useSearchParams();
   const focusId = searchParams.get('focus');
@@ -22,35 +31,33 @@ export default function Home() {
   const [toast, setToast] = useState<string | null>(null);
   const [selectedLevel, setSelectedLevel] = useState('ALL');
 
+  /* new shuffled state */
+  const [shuffledCards, setShuffledCards] = useState<FlashcardItem[]>([]);
+
   useEffect(() => {
     fetch('/api/flashcards')
         .then(res => res.json())
         .then(setCards);
   }, []);
 
+  /* filter by level */
   const filteredCards =
       selectedLevel === 'ALL'
           ? cards
           : cards.filter(card => card.level === selectedLevel);
 
-  const current = filteredCards[index] ?? null;
-
+  /* reshuffle whenever level or data changes */
   useEffect(() => {
+    setShuffledCards(shuffleArray(filteredCards));
     setIndex(0);
-  }, [selectedLevel]);
+  }, [selectedLevel, cards]);
 
-  useEffect(() => {
-    if (!focusId || filteredCards.length === 0) return;
-
-    const i = filteredCards.findIndex(card => card._id === focusId);
-
-    if (i !== -1) {
-      setIndex(i);
-    }
-  }, [focusId, filteredCards]);
+  const current = shuffledCards[index] ?? null;
 
   function next() {
-    setIndex(prev => Math.min(prev + 1, filteredCards.length - 1));
+    setIndex(prev =>
+        Math.min(prev + 1, shuffledCards.length - 1)
+    );
   }
 
   function prev() {
@@ -65,8 +72,7 @@ export default function Home() {
           updated.length === 0 ? 0 : Math.min(i, updated.length - 1)
       );
 
-      setToast("Flashcard deleted!");
-
+      setToast('Flashcard deleted!');
       setTimeout(() => setToast(null), 2000);
 
       return updated;
@@ -100,7 +106,6 @@ export default function Home() {
             Learn faster with structured levels.
           </p>
 
-          {/* LEVEL INFO */}
           <div className="mt-6 space-y-3 text-sm text-slate-600">
 
             <p className="text-orange-700 font-semibold">
@@ -115,16 +120,16 @@ export default function Home() {
               <div
                   className="h-full bg-orange-500"
                   style={{
-                    width: `${filteredCards.length
-                        ? ((index + 1) / filteredCards.length) * 100
+                    width: `${shuffledCards.length
+                        ? ((index + 1) / shuffledCards.length) * 100
                         : 0}%`
                   }}
               />
             </div>
+
             <p className="text-xs text-slate-500">
               <i>Progress on current level.</i>
             </p>
-
           </div>
 
           <div className="mt-auto">
@@ -160,7 +165,6 @@ export default function Home() {
           {/* EMPTY STATE */}
           {!current && (
               <div className="text-center max-w-sm">
-
                 <div className="mb-4">
                   <div className="text-5xl mb-3">📚</div>
 
@@ -179,7 +183,6 @@ export default function Home() {
                 >
                   + Add Card
                 </Link>
-
               </div>
           )}
 
@@ -211,12 +214,12 @@ export default function Home() {
                   </button>
 
                   <span className="text-slate-700 font-medium">
-                    {index + 1} / {filteredCards.length}
-                  </span>
+                {index + 1} / {shuffledCards.length}
+              </span>
 
                   <button
                       onClick={next}
-                      disabled={index === filteredCards.length - 1}
+                      disabled={index === shuffledCards.length - 1}
                       className="px-5 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:opacity-40"
                   >
                     Next →
