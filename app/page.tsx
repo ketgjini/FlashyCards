@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Flashcard from '@/app/components/Flashcard';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 
 interface FlashcardItem {
   _id: string;
@@ -23,15 +22,11 @@ function shuffleArray<T>(array: T[]) {
 }
 
 export default function Home() {
-  const searchParams = useSearchParams();
-  const focusId = searchParams.get('focus');
-
   const [cards, setCards] = useState<FlashcardItem[]>([]);
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedLevel, setSelectedLevel] = useState('ALL');
 
-  /* new shuffled state */
   const [shuffledCards, setShuffledCards] = useState<FlashcardItem[]>([]);
 
   useEffect(() => {
@@ -40,13 +35,11 @@ export default function Home() {
         .then(setCards);
   }, []);
 
-  /* filter by level */
   const filteredCards =
       selectedLevel === 'ALL'
           ? cards
           : cards.filter(card => card.level === selectedLevel);
 
-  /* reshuffle whenever level or data changes */
   useEffect(() => {
     setShuffledCards(shuffleArray(filteredCards));
     setIndex(0);
@@ -178,7 +171,7 @@ export default function Home() {
                 </div>
 
                 <Link
-                    href={`/add?level=${selectedLevel}`}
+                    href="/add"
                     className="block text-center bg-orange-600 text-white py-2 rounded-xl hover:bg-orange-700 transition"
                 >
                   + Add Card
