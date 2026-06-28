@@ -12,22 +12,11 @@ interface FlashcardItem {
   level: string;
 }
 
-function shuffleArray<T>(array: T[]) {
-  const arr = [...array];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 export default function Home() {
   const [cards, setCards] = useState<FlashcardItem[]>([]);
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedLevel, setSelectedLevel] = useState('ALL');
-
-  const [shuffledCards, setShuffledCards] = useState<FlashcardItem[]>([]);
 
   useEffect(() => {
     fetch('/api/flashcards')
@@ -35,22 +24,22 @@ export default function Home() {
         .then(setCards);
   }, []);
 
+  // Filter cards by level
   const filteredCards =
       selectedLevel === 'ALL'
           ? cards
           : cards.filter(card => card.level === selectedLevel);
 
-  useEffect(() => {
-    setShuffledCards(shuffleArray(filteredCards));
-    setIndex(0);
-  }, [selectedLevel, cards]);
+  const current = filteredCards[index] ?? null;
 
-  const current = shuffledCards[index] ?? null;
+  // IMPORTANT FIX:
+  // reset index when filter changes (prevents "stuck card" bug)
+  useEffect(() => {
+    setIndex(0);
+  }, [selectedLevel]);
 
   function next() {
-    setIndex(prev =>
-        Math.min(prev + 1, shuffledCards.length - 1)
-    );
+    setIndex(prev => Math.min(prev + 1, filteredCards.length - 1));
   }
 
   function prev() {
@@ -59,7 +48,7 @@ export default function Home() {
 
   const handleDelete = (id: string) => {
     setCards(prev => {
-      const updated = prev.filter(card => card._id !== id);
+      const updated = prev.filter(c => c._id !== id);
 
       setIndex(i =>
           updated.length === 0 ? 0 : Math.min(i, updated.length - 1)
@@ -79,7 +68,7 @@ export default function Home() {
   };
 
   return (
-      <main className="min-h-screen flex bg-gradient-to-br from-slate-50 via-orange-50 to-slate-100">
+      <main className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-slate-50 via-orange-50 to-slate-100">
 
         {/* TOAST */}
         {toast && (
@@ -88,7 +77,45 @@ export default function Home() {
             </div>
         )}
 
-        {/* SIDEBAR */}
+        {/* MOBILE TOP BAR */}
+        <div className="md:hidden flex flex-col gap-2 p-4 bg-white/70 backdrop-blur border-b border-slate-200">
+
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl font-bold text-orange-700">
+              Flashy Cards
+            </h1>
+
+            <Link
+                href="/add"
+                className="bg-orange-600 text-white px-4 py-2 rounded-lg text-sm"
+            >
+              + Add
+            </Link>
+          </div>
+
+          {/* MINI PROGRESS (important missing piece) */}
+          <div className="mt-2">
+            <div className="flex justify-between text-xs text-slate-500 mb-1">
+              <span>Learning progress</span>
+              <span>
+        {filteredCards.length ? index + 1 : 0} / {filteredCards.length}
+      </span>
+            </div>
+
+            <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                  className="h-full bg-orange-500"
+                  style={{
+                    width: `${filteredCards.length
+                        ? ((index + 1) / filteredCards.length) * 100
+                        : 0}%`
+                  }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* SIDEBAR (desktop only) */}
         <aside className="hidden md:flex w-72 flex-col p-6 bg-white/60 backdrop-blur border-r border-slate-200">
 
           <h1 className="text-2xl font-bold text-orange-700">
@@ -99,6 +126,7 @@ export default function Home() {
             Learn faster with structured levels.
           </p>
 
+          {/* LEVEL INFO */}
           <div className="mt-6 space-y-3 text-sm text-slate-600">
 
             <p className="text-orange-700 font-semibold">
@@ -113,15 +141,15 @@ export default function Home() {
               <div
                   className="h-full bg-orange-500"
                   style={{
-                    width: `${shuffledCards.length
-                        ? ((index + 1) / shuffledCards.length) * 100
+                    width: `${filteredCards.length
+                        ? ((index + 1) / filteredCards.length) * 100
                         : 0}%`
                   }}
               />
             </div>
 
             <p className="text-xs text-slate-500">
-              <i>Progress on current level.</i>
+              Progress on current level
             </p>
           </div>
 
@@ -135,11 +163,11 @@ export default function Home() {
           </div>
         </aside>
 
-        {/* MAIN */}
-        <section className="flex-1 flex flex-col items-center justify-center p-8 relative">
+        {/* MAIN AREA */}
+        <section className="flex-1 flex flex-col items-center justify-center p-4 md:p-8 relative">
 
           {/* LEVEL FILTERS */}
-          <div className="flex gap-2 mb-6 flex-wrap justify-center">
+          <div className="flex gap-2 mb-6 flex-wrap justify-center px-2">
             {['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(level => (
                 <button
                     key={level}
@@ -157,22 +185,20 @@ export default function Home() {
 
           {/* EMPTY STATE */}
           {!current && (
-              <div className="text-center max-w-sm">
-                <div className="mb-4">
-                  <div className="text-5xl mb-3">📚</div>
+              <div className="text-center max-w-sm px-4">
+                <div className="text-5xl mb-3">📚</div>
 
-                  <h2 className="text-xl font-bold text-slate-800">
-                    No flashcards here
-                  </h2>
+                <h2 className="text-xl font-bold text-slate-800">
+                  No flashcards here
+                </h2>
 
-                  <p className="text-slate-500 mt-2">
-                    This level doesn’t have any cards yet. Add your first one to start learning.
-                  </p>
-                </div>
+                <p className="text-slate-500 mt-2">
+                  This level doesn’t have any cards yet.
+                </p>
 
                 <Link
                     href="/add"
-                    className="block text-center bg-orange-600 text-white py-2 rounded-xl hover:bg-orange-700 transition"
+                    className="inline-block mt-4 bg-orange-600 text-white px-6 py-2 rounded-xl hover:bg-orange-700 transition"
                 >
                   + Add Card
                 </Link>
@@ -181,9 +207,10 @@ export default function Home() {
 
           {/* CARD */}
           {current && (
-              <div className="flex flex-col items-center justify-center gap-6 relative z-10">
+              <div className="flex flex-col items-center justify-center gap-6 relative z-10 w-full">
 
-                <div className="absolute w-80 h-80 bg-orange-200 blur-3xl opacity-30 rounded-full" />
+                {/* glow background */}
+                <div className="absolute w-72 h-72 md:w-80 md:h-80 bg-orange-200 blur-3xl opacity-30 rounded-full" />
 
                 <Flashcard
                     id={current._id}
@@ -196,24 +223,25 @@ export default function Home() {
                 />
 
                 {/* NAVIGATION */}
-                <div className="flex gap-6 mt-6 z-10 items-center">
+                <div className="flex items-center justify-between w-full max-w-xs md:max-w-sm mt-6 z-10">
 
                   <button
                       onClick={prev}
                       disabled={index === 0}
-                      className="px-5 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:opacity-40"
+                      className="flex-1 px-4 py-3 bg-orange-600 text-white rounded-xl hover:bg-orange-700 disabled:opacity-40"
                   >
                     ← Back
                   </button>
 
-                  <span className="text-slate-700 font-medium">
-                {index + 1} / {shuffledCards.length}
-              </span>
+                  {/* CENTER COUNTER */}
+                  <div className="min-w-[80px] text-center text-slate-700 font-semibold">
+                    {index + 1} / {filteredCards.length}
+                  </div>
 
                   <button
                       onClick={next}
-                      disabled={index === shuffledCards.length - 1}
-                      className="px-5 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:opacity-40"
+                      disabled={index === filteredCards.length - 1}
+                      className="flex-1 px-4 py-3 bg-orange-600 text-white rounded-xl hover:bg-orange-700 disabled:opacity-40"
                   >
                     Next →
                   </button>
