@@ -4,7 +4,15 @@ import { useState } from 'react';
 import { Edit, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-export default function Flashcard({id, word, meaning, description, level, onDelete, onUpdate}: {
+export default function Flashcard({
+                                    id,
+                                    word,
+                                    meaning,
+                                    description,
+                                    level,
+                                    onDelete,
+                                    onUpdate,
+                                  }: {
   id: string;
   word: string;
   meaning: string;
@@ -44,59 +52,81 @@ export default function Flashcard({id, word, meaning, description, level, onDele
 
   return (
       <div
-          className="group h-64 w-96 [perspective:1000px] cursor-pointer"
+          className="
+        group cursor-pointer
+        w-full max-w-sm sm:max-w-md
+        h-64 sm:h-72
+        [perspective:1000px]
+      "
           onClick={() => setIsFlipped(!isFlipped)}
       >
         <div
-            className={`relative h-full w-full rounded-xl shadow-xl transition-all duration-500 [transform-style:preserve-3d] ${
-                isFlipped ? '[transform:rotateY(180deg)]' : ''
-            }`}
+            className={`
+          relative h-full w-full rounded-xl shadow-xl
+          transition-transform duration-500
+          [transform-style:preserve-3d]
+          ${isFlipped ? '[transform:rotateY(180deg)]' : ''}
+        `}
         >
-          {/* FRONT */}
-          <div className="absolute inset-0 h-full w-full rounded-xl bg-white p-8 [backface-visibility:hidden] flex flex-col items-center justify-center border-2 border-slate-100 relative">
-            <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-              {/* Level */}
-              <span
-                  className={`text-xs font-bold px-2 py-1 rounded ${
-                      levelColors[level] || 'bg-gray-100 text-gray-700'
-                  }`}
-              >
-                {level}
-              </span>
 
-              {/* Icons */}
+          {/* FRONT */}
+          <div className="absolute inset-0 rounded-xl bg-white p-6 sm:p-8
+          [backface-visibility:hidden] flex flex-col justify-center
+          border border-slate-100"
+          >
+            {/* TOP BAR */}
+            <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+
+            <span className={`text-xs font-bold px-2 py-1 rounded ${levelColors[level] || 'bg-gray-100 text-gray-700'}`}>
+              {level}
+            </span>
+
               <div className="flex gap-2 text-slate-400">
                 <button onClick={handleEdit} className="hover:text-orange-500">
                   <Edit size={18} />
                 </button>
-
                 <button onClick={handleDelete} className="hover:text-red-500">
                   <Trash2 size={18} />
                 </button>
               </div>
-
             </div>
 
-            <span className="text-sm font-bold text-orange-400 uppercase tracking-widest mb-2">
-            Woord
-          </span>
-            <h2 className="text-4xl font-bold text-orange-600">{word}</h2>
-            <p className="mt-4 text-slate-400 text-xs italic">
-              Click to reveal meaning
-            </p>
+            {/* CONTENT */}
+            <div className="text-center mt-6">
+              <p className="text-xs uppercase tracking-widest text-orange-400">
+                Word
+              </p>
+
+              <h2 className="text-3xl sm:text-4xl font-bold text-orange-600 mt-2 break-words">
+                {word}
+              </h2>
+
+              <p className="mt-4 text-slate-400 text-xs sm:text-sm italic">
+                Tap to reveal meaning
+              </p>
+            </div>
           </div>
 
           {/* BACK */}
-          <div className="absolute inset-0 h-full w-full rounded-xl bg-orange-600 p-8 text-white [transform:rotateY(180deg)] [backface-visibility:hidden] flex flex-col items-center justify-center">
-
+          <div
+              className="
+            absolute inset-0 rounded-xl bg-orange-600 text-white p-6 sm:p-8
+            [transform:rotateY(180deg)]
+            [backface-visibility:hidden]
+            flex flex-col justify-center text-center
+          "
+          >
             <div className="absolute top-3 right-3 flex gap-2 text-orange-100">
               <button onClick={handleEdit}>
                 <Edit size={18} />
               </button>
             </div>
 
-            <h3 className="text-2xl font-bold mb-2">{meaning}</h3>
-            <p className="text-center text-orange-100 leading-relaxed">
+            <h3 className="text-xl sm:text-2xl font-bold mb-2 break-words">
+              {meaning}
+            </h3>
+
+            <p className="text-orange-100 text-sm sm:text-base leading-relaxed">
               {description}
             </p>
           </div>
